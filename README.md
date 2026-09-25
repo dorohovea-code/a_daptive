@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# a_daptive
 
-## Getting Started
+Adaptive learning system: items matched to student ability within course subdomains, using **Elo updates on a unidimensional Rasch (1PL) model** (Brinkhuis, 2014).
 
-First, run the development server:
+## Model
+
+Within each subdomain:
+
+\[
+P(X=1 \mid \theta, b) = \frac{1}{1+e^{-(\theta-b)}}
+\]
+
+After a response \(x \in \{0,1\}\):
+
+\[
+\theta \leftarrow \theta + K_s(x - \hat p),\quad
+b \leftarrow b - K_i(x - \hat p)
+\]
+
+Defaults: \(K_s = 0.4\), \(K_i = 0.1\). Next item is chosen to minimize \(|b - \theta|\) (near 50% success).
+
+## Stack
+
+| Area | Choice |
+|------|--------|
+| App | Next.js (App Router) + TypeScript |
+| DB | SQLite via Prisma |
+| Formulas | **KaTeX** + `remark-math` / `rehype-katex` (KaTeX fonts ≈ Computer Modern) |
+| Graphs | Fenced `:::graph` blocks → SVG function plots |
+| UI type | **Literata** (display) + **Source Sans 3** (body); math via KaTeX |
+
+### Item stem format
+
+Markdown with inline `$...$` / display `$$...$$`, plus optional graphs:
+
+````markdown
+Find the intercept of $y = -\frac12 x + 1$.
+
+:::graph
+{"fn":"-0.5*x+1","xMin":-4,"xMax":4,"yMin":-2,"yMax":4,"label":"y = −½x + 1"}
+:::
+````
+
+`answerSpec` JSON: `{ "type": "mcq"|"numeric"|"short", ... }`.
+
+## Setup
 
 ```bash
+npm install
+npx prisma migrate dev
+npm run db:seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `/` — home (platform benefits)
+- `/science` — Elo/Rasch model description
+- `/login` · `/register` — log in and sign up
+- `/practice` — student lessons
+- `/admin` — courses, items, groups (admin)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Demo users
 
-## Learn More
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | `admin@example.com` | `admin123` |
+| Student (10A) | `anna@example.com` | `student123` |
+| Student (10A) | `boris@example.com` | `student123` |
+| Student (11B) | `kira@example.com` | `student123` |
 
-To learn more about Next.js, take a look at the following resources:
+## Domain
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Course** → **Subdomains** (unidimensional θ per subdomain) → **Items** (difficulty \(b\))
+- **StudentGroup** ↔ **Course** (many-to-many); students inherit assigned courses
+- Each response stores θ/b before & after and \(\hat p\)

@@ -1,69 +1,140 @@
-import Image from "next/image";
+import Link from "next/link";
+
+const advantages = [
+  {
+    title: "Tasks matched to your level",
+    text: "The system picks the next exercises so they are challenging enough to grow on, without overwhelming you with work that is far too hard.",
+  },
+  {
+    title: "Personal pace",
+    text: "Every student follows their own path: some consolidate the basics faster, others reach advanced topics within a course sooner.",
+  },
+  {
+    title: "Continuous feedback",
+    text: "After every response, the ability estimate updates — practice always reflects your latest results, not a one-off test.",
+  },
+  {
+    title: "Courses and groups",
+    text: "Teachers assign courses to classes and cohorts: different groups can see different subjects and item banks.",
+  },
+  {
+    title: "Formulas and graphs",
+    text: "Items support plain text, mathematical formulas, and clear function graphs — like a modern course workbook.",
+  },
+  {
+    title: "Transparent method",
+    text: "Adaptation rests on established knowledge-measurement models. Details are on the page for researchers and educators.",
+  },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="flex flex-1 flex-col">
+      <section className="grid flex-1 items-center gap-12 py-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16 lg:py-10">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
+            Online learning
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          <h1
+            className="mt-3 text-4xl leading-[1.15] tracking-tight text-[var(--ink)] sm:text-5xl"
+            style={{ fontFamily: "var(--font-display)" }}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+            a_daptive
+          </h1>
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-[var(--muted)]">
+            A learning platform that adapts practice to each student&apos;s
+            level: courses, groups, items with formulas and graphs — and a
+            personal learning path.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              href="/register"
+              className="bg-[var(--accent)] px-6 py-3 text-sm font-semibold text-white transition hover:brightness-110"
+            >
+              Sign up
+            </Link>
+            <Link
+              href="/login"
+              className="border border-[var(--ink)] bg-[var(--surface)] px-6 py-3 text-sm font-semibold text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            >
+              Log in
+            </Link>
+          </div>
+        </div>
+
+        <div
+          className="relative min-h-[220px] overflow-hidden border border-[var(--line)] bg-[var(--surface)] lg:min-h-[280px]"
+          aria-hidden
+        >
+          <div
+            className="absolute inset-0 opacity-90"
+            style={{
+              background:
+                "linear-gradient(145deg, var(--accent-soft) 0%, transparent 45%), linear-gradient(320deg, #ebe4d4 0%, transparent 50%), var(--surface)",
+            }}
+          />
+          <svg
+            className="absolute inset-x-6 bottom-8 top-10 w-[calc(100%-3rem)]"
+            viewBox="0 0 400 200"
+            fill="none"
+          >
+            <path
+              d="M20 160 C80 160 90 40 160 80 C220 115 240 30 320 50 C360 60 380 90 390 40"
+              stroke="var(--accent)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <circle cx="160" cy="80" r="5" fill="var(--accent)" />
+            <circle cx="320" cy="50" r="5" fill="var(--ink)" />
+            <text
+              x="20"
+              y="28"
+              fill="var(--muted)"
+              style={{ fontSize: 13, fontFamily: "var(--font-body)" }}
+            >
+              Student level → item difficulty
+            </text>
+          </svg>
         </div>
-      </main>
+      </section>
+
+      <section className="border-t border-[var(--line)] py-12">
+        <h2
+          className="text-2xl tracking-tight text-[var(--ink)]"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          Why adaptive learning
+        </h2>
+        <p className="mt-2 max-w-2xl text-[var(--muted)]">
+          Unlike one fixed exercise list for everyone, the platform reacts to
+          your answers and suggests what is most useful for you right now.
+        </p>
+        <ul className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          {advantages.map((a) => (
+            <li key={a.title}>
+              <h3
+                className="text-base font-semibold text-[var(--ink)]"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                {a.title}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+                {a.text}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-10 text-sm text-[var(--muted)]">
+          How the mathematical model of adaptation works — see the{" "}
+          <Link
+            href="/science"
+            className="font-medium text-[var(--accent)] underline-offset-2 hover:underline"
+          >
+            Science
+          </Link>{" "}
+          page.
+        </p>
+      </section>
     </div>
   );
 }

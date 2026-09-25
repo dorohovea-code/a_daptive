@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         Role
+  studentId    String?   @unique
+  createdAt    DateTime  @default(now())
+  student      Student?  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model Course {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  title       String
+  description String     @default("")
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  subdomains  Subdomain[]
+  groups      GroupCourse[]
+}
+
+model Subdomain {
+  id        String   @id @default(cuid())
+  courseId  String
+  slug      String
+  title     String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  items     Item[]
+  abilities StudentAbility[]
+
+  @@unique([courseId, slug])
+}
+
+/// Adaptive item: classical MCQ / short answer, or rich content with formulas & graphs.
+model Item {
+  id           String    @id @default(cuid())
+  subdomainId  String
+  title        String
+  /// markdown + KaTeX ($...$, $$...$$) + optional :::graph blocks
+  stem         String
+  /// JSON: { type: "mcq"|"numeric"|"short", options?, answer, tolerance? }
+  answerSpec   String
+  /// Elo/Rasch difficulty on the logit scale (b in 1PL)
+  difficulty   Float     @default(0)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  subdomain    Subdomain @relation(fields: [subdomainId], references: [id], onDelete: Cascade)
+  responses    Response[]
+}
+
+model StudentGroup {
+  id        String        @id @default(cuid())
+  name      String        @unique
+  createdAt DateTime      @default(now())
+  students  Student[]
+  courses   GroupCourse[]
+}
+
+model GroupCourse {
+  groupId  String
+  courseId String
+  group    StudentGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  course   Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, courseId])
+}
+
+model Student {
+  id        String            @id @default(cuid())
+  name      String
+  email     String            @unique
+  groupId   String?
+  createdAt DateTime          @default(now())
+  group     StudentGroup?     @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  abilities StudentAbility[]
+  responses Response[]
+  user      User?
+}
+
+/// Per-student ability θ within a course subdomain (unidimensional Rasch).
+model StudentAbility {
+  id          String    @id @default(cuid())
+  studentId   String
+  subdomainId String
+  theta       Float     @default(0)
+  updatedAt   DateTime  @updatedAt
+  student     Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subdomain   Subdomain @relation(fields: [subdomainId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, subdomainId])
+}
+
+model Response {
+  id               String   @id @default(cuid())
+  studentId        String
+  itemId           String
+  correct          Boolean
+  /// raw answer payload (JSON string)
+  answer           String
+  thetaBefore      Float
+  thetaAfter       Float
+  difficultyBefore Float
+  difficultyAfter  Float
+  pCorrect         Float
+  createdAt        DateTime @default(now())
+  student          Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  item             Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+}
