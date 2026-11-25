@@ -1,23 +1,52 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
+import { SESSION_COOKIE, verifySessionToken, homeForRole } from "@/lib/auth";
+import type { Role } from "@prisma/client";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = token ? await verifySessionToken(token) : null;
 
-  const needsAuth =
-    pathname.startsWith("/practice") ||
-    pathname.startsWith("/admin") ||
-    pathname.startsWith("/api/practice") ||
-    pathname.startsWith("/api/courses") ||
-    pathname.startsWith("/api/items") ||
-    pathname.startsWith("/api/groups") ||
-    pathname.startsWith("/api/students");
+  const roleHome = (role: Role) => homeForRole(role);
+
+  if ((pathname === "/login" || pathname === "/register") && session) {
+    const url = request.nextUrl.clone();
+    url.pathname = roleHome(session.activeRole);
+    return NextResponse.redirect(url);
+  }
+
+  const protectedPrefixes = [
+    "/dashboard",
+    "/teacher",
+    "/methodist",
+    "/admin",
+    "/attempt",
+    "/api/student",
+    "/api/attempts",
+    "/api/tests",
+    "/api/assignments",
+    "/api/domains",
+    "/api/items",
+    "/api/courses",
+    "/api/groups",
+    "/api/invites",
+    "/api/students",
+    "/api/auth/switch-role",
+  ];
+
+  const needsAuth = protectedPrefixes.some((p) => pathname.startsWith(p));
+  // public demo start via token is under /api/attempts/start with body — still needs care
+  if (pathname.startsWith("/demo")) {
+    return NextResponse.next();
+  }
 
   if (needsAuth && !session) {
     if (pathname.startsWith("/api/")) {
+      // allow demo start without session when handled in route
+      if (pathname === "/api/attempts/start") {
+        return NextResponse.next();
+      }
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const url = request.nextUrl.clone();
@@ -26,35 +55,36 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (pathname.startsWith("/admin") && session?.role !== "ADMIN") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/practice";
-    return NextResponse.redirect(url);
-  }
-
-  if (
-    (pathname.startsWith("/api/courses") ||
-      pathname.startsWith("/api/items") ||
-      pathname.startsWith("/api/groups")) &&
-    request.method !== "GET" &&
-    session?.role !== "ADMIN"
-  ) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  if (pathname.startsWith("/api/groups/") && request.method !== "GET") {
-    if (session?.role !== "ADMIN") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (session) {
+    if (pathname.startsWith("/admin") && session.activeRole !== "ADMIN") {
+      return NextResponse.redirect(
+        new URL(roleHome(session.activeRole), request.url),
+      );
     }
-  }
-
-  if (
-    (pathname === "/login" || pathname === "/register") &&
-    session
-  ) {
-    const url = request.nextUrl.clone();
-    url.pathname = session.role === "ADMIN" ? "/admin" : "/practice";
-    return NextResponse.redirect(url);
+    if (
+      pathname.startsWith("/methodist") &&
+      !["METHODIST", "ADMIN"].includes(session.activeRole)
+    ) {
+      return NextResponse.redirect(
+        new URL(roleHome(session.activeRole), request.url),
+      );
+    }
+    if (
+      pathname.startsWith("/teacher") &&
+      !["TEACHER", "ADMIN"].includes(session.activeRole)
+    ) {
+      return NextResponse.redirect(
+        new URL(roleHome(session.activeRole), request.url),
+      );
+    }
+    if (
+      pathname.startsWith("/dashboard") &&
+      session.activeRole !== "STUDENT"
+    ) {
+      return NextResponse.redirect(
+        new URL(roleHome(session.activeRole), request.url),
+      );
+    }
   }
 
   return NextResponse.next();
@@ -62,14 +92,24 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/practice/:path*",
-    "/admin/:path*",
     "/login",
     "/register",
-    "/api/practice/:path*",
-    "/api/courses/:path*",
+    "/dashboard/:path*",
+    "/teacher/:path*",
+    "/methodist/:path*",
+    "/admin/:path*",
+    "/attempt/:path*",
+    "/demo/:path*",
+    "/api/student/:path*",
+    "/api/attempts/:path*",
+    "/api/tests/:path*",
+    "/api/assignments/:path*",
+    "/api/domains/:path*",
     "/api/items/:path*",
+    "/api/courses/:path*",
     "/api/groups/:path*",
+    "/api/invites/:path*",
     "/api/students/:path*",
+    "/api/auth/switch-role",
   ],
 };

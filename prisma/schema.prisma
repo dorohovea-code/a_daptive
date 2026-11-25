@@ -9,67 +9,154 @@ datasource db {
 
 enum Role {
   ADMIN
+  METHODIST
+  TEACHER
   STUDENT
 }
 
+enum StudentMetricsMode {
+  OFF
+  BRIEF
+  FULL
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
+  id           String       @id @default(cuid())
+  email        String       @unique
   name         String
   passwordHash String
-  role         Role
-  studentId    String?   @unique
-  createdAt    DateTime  @default(now())
-  student      Student?  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId    String?      @unique
+  createdAt    DateTime     @default(now())
+  student      Student?     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  roles        UserRole[]
+  teacherGroups TeacherGroup[]
+  createdTests Test[]       @relation("TestCreator")
+  assignments  Assignment[] @relation("AssignmentCreator")
+  itemsCreated Item[]       @relation("ItemCreator")
 }
 
-model Course {
-  id          String     @id @default(cuid())
-  slug        String     @unique
-  title       String
-  description String     @default("")
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  subdomains  Subdomain[]
-  groups      GroupCourse[]
+model UserRole {
+  userId String
+  role   Role
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, role])
 }
 
-model Subdomain {
+/// Measurement taxonomy (separate from Course). Items attach only to leaf domains.
+model Domain {
   id        String   @id @default(cuid())
-  courseId  String
+  parentId  String?
   slug      String
   title     String
-  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  parent    Domain?  @relation("DomainTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Domain[] @relation("DomainTree")
   items     Item[]
   abilities StudentAbility[]
 
-  @@unique([courseId, slug])
+  @@unique([parentId, slug])
 }
 
-/// Adaptive item: classical MCQ / short answer, or rich content with formulas & graphs.
+/// Educational product / catalog wrapper. Tests may belong to 0..n courses.
+model Course {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  title       String
+  description String         @default("")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  tests       CourseTest[]
+  assignments Assignment[]
+  groupLinks  GroupCourse[]
+}
+
+model CourseTest {
+  courseId String
+  testId   String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  test     Test   @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, testId])
+}
+
 model Item {
-  id           String    @id @default(cuid())
-  subdomainId  String
+  id           String   @id @default(cuid())
+  domainId     String
   title        String
-  /// markdown + KaTeX ($...$, $$...$$) + optional :::graph blocks
   stem         String
-  /// JSON: { type: "mcq"|"numeric"|"short", options?, answer, tolerance? }
   answerSpec   String
-  /// Elo/Rasch difficulty on the logit scale (b in 1PL)
-  difficulty   Float     @default(0)
-  active       Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  subdomain    Subdomain @relation(fields: [subdomainId], references: [id], onDelete: Cascade)
-  responses    Response[]
+  difficulty   Float    @default(0)
+  active       Boolean  @default(true)
+  createdById  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  domain       Domain   @relation(fields: [domainId], references: [id], onDelete: Restrict)
+  createdBy    User?    @relation("ItemCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  tests        TestItem[]
+  responses    AttemptResponse[]
+}
+
+model Test {
+  id                  String             @id @default(cuid())
+  title               String
+  instruction         String             @default("")
+  algorithmId         String             @default("elo-rasch-1pl")
+  /// JSON algorithm-specific settings
+  algorithmConfig     String             @default("{}")
+  maxAttempts         Int                @default(3)
+  maxItemsPerAttempt  Int                @default(10)
+  showStudentMetrics  StudentMetricsMode @default(OFF)
+  demoEnabled         Boolean            @default(false)
+  demoToken           String?            @unique
+  createdById         String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  createdBy           User?              @relation("TestCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  items               TestItem[]
+  courses             CourseTest[]
+  assignments         Assignment[]
+  attempts            Attempt[]
+}
+
+model TestItem {
+  testId String
+  itemId String
+  order  Int    @default(0)
+  test   Test   @relation(fields: [testId], references: [id], onDelete: Cascade)
+  item   Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([testId, itemId])
 }
 
 model StudentGroup {
-  id        String        @id @default(cuid())
-  name      String        @unique
-  createdAt DateTime      @default(now())
+  id        String         @id @default(cuid())
+  name      String
+  parentId  String?
+  createdAt DateTime       @default(now())
+  parent    StudentGroup?  @relation("GroupTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children  StudentGroup[] @relation("GroupTree")
   students  Student[]
-  courses   GroupCourse[]
+  teachers  TeacherGroup[]
+  invites   GroupInvite[]
+  assignments Assignment[]
+  courseLinks GroupCourse[]
+
+  @@unique([parentId, name])
+}
+
+model TeacherGroup {
+  userId  String
+  groupId String
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group   StudentGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([userId, groupId])
 }
 
 model GroupCourse {
@@ -81,37 +168,80 @@ model GroupCourse {
   @@id([groupId, courseId])
 }
 
+model GroupInvite {
+  id        String       @id @default(cuid())
+  groupId   String
+  token     String       @unique
+  maxUses   Int          @default(50)
+  usedCount Int          @default(0)
+  enabled   Boolean      @default(true)
+  expiresAt DateTime?
+  createdAt DateTime     @default(now())
+  group     StudentGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+}
+
 model Student {
   id        String            @id @default(cuid())
   name      String
   email     String            @unique
-  groupId   String?
+  groupId   String
   createdAt DateTime          @default(now())
-  group     StudentGroup?     @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  group     StudentGroup      @relation(fields: [groupId], references: [id], onDelete: Restrict)
   abilities StudentAbility[]
-  responses Response[]
+  attempts  Attempt[]
   user      User?
 }
 
-/// Per-student ability θ within a course subdomain (unidimensional Rasch).
 model StudentAbility {
-  id          String    @id @default(cuid())
-  studentId   String
-  subdomainId String
-  theta       Float     @default(0)
-  updatedAt   DateTime  @updatedAt
-  student     Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  subdomain   Subdomain @relation(fields: [subdomainId], references: [id], onDelete: Cascade)
+  id        String   @id @default(cuid())
+  studentId String
+  domainId  String
+  theta     Float    @default(0)
+  updatedAt DateTime @updatedAt
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  domain    Domain   @relation(fields: [domainId], references: [id], onDelete: Cascade)
 
-  @@unique([studentId, subdomainId])
+  @@unique([studentId, domainId])
 }
 
-model Response {
+/// Assign a test OR a course to a group (exactly one of testId/courseId set).
+model Assignment {
+  id                   String       @id @default(cuid())
+  groupId              String
+  testId               String?
+  courseId             String?
+  assignedById         String?
+  opensAt              DateTime?
+  closesAt             DateTime?
+  maxAttemptsOverride  Int?
+  createdAt            DateTime     @default(now())
+  group                StudentGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  test                 Test?        @relation(fields: [testId], references: [id], onDelete: Cascade)
+  course               Course?      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  assignedBy           User?        @relation("AssignmentCreator", fields: [assignedById], references: [id], onDelete: SetNull)
+  attempts             Attempt[]
+}
+
+model Attempt {
+  id           String        @id @default(cuid())
+  testId       String
+  assignmentId String?
+  studentId    String?
+  isDemo       Boolean       @default(false)
+  status       AttemptStatus @default(IN_PROGRESS)
+  startedAt    DateTime      @default(now())
+  completedAt  DateTime?
+  test         Test          @relation(fields: [testId], references: [id], onDelete: Cascade)
+  assignment   Assignment?   @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  student      Student?      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  responses    AttemptResponse[]
+}
+
+model AttemptResponse {
   id               String   @id @default(cuid())
-  studentId        String
+  attemptId        String
   itemId           String
   correct          Boolean
-  /// raw answer payload (JSON string)
   answer           String
   thetaBefore      Float
   thetaAfter       Float
@@ -119,6 +249,6 @@ model Response {
   difficultyAfter  Float
   pCorrect         Float
   createdAt        DateTime @default(now())
-  student          Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  attempt          Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
   item             Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
 }

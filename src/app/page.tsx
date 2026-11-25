@@ -42,9 +42,9 @@ export default function Home() {
             a_daptive
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-[var(--muted)]">
-            A learning platform that adapts practice to each student&apos;s
-            level: courses, groups, items with formulas and graphs — and a
-            personal learning path.
+            A learning platform with roles for students, teachers,
+            methodologists, and admins. Teachers assign tests to groups;
+            students take adaptive attempts matched to their level.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link

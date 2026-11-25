@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
-import { createSessionToken, setSessionCookie } from "@/lib/auth";
+import {
+  buildSessionForUser,
+  createSessionToken,
+  setSessionCookie,
+  homeForRole,
+} from "@/lib/auth";
 
 export async function POST(req: Request) {
   const body = await req.json();
@@ -17,7 +22,10 @@ export async function POST(req: Request) {
     );
   }
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findUnique({
+    where: { email },
+    include: { roles: true },
+  });
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
     return NextResponse.json(
       { error: "Invalid email or password" },
@@ -25,22 +33,15 @@ export async function POST(req: Request) {
     );
   }
 
-  const token = await createSessionToken({
-    userId: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-    studentId: user.studentId,
-  });
+  const session = await buildSessionForUser(user.id);
+  if (!session) {
+    return NextResponse.json({ error: "No roles assigned" }, { status: 403 });
+  }
+  const token = await createSessionToken(session);
   await setSessionCookie(token);
 
   return NextResponse.json({
-    user: {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      studentId: user.studentId,
-    },
+    user: session,
+    redirect: homeForRole(session.activeRole),
   });
 }

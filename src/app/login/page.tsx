@@ -5,37 +5,20 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
 
 const DEMOS = [
+  { role: "Admin", email: "admin@example.com", password: "admin123" },
+  { role: "Methodologist", email: "methodist@example.com", password: "method123" },
   {
-    role: "Admin",
-    email: "admin@example.com",
-    password: "admin123",
-    note: "courses, items, groups",
+    role: "Teacher (+ Methodologist)",
+    email: "teacher@example.com",
+    password: "teach123",
   },
-  {
-    role: "Student",
-    email: "anna@example.com",
-    password: "student123",
-    note: "10A — Algebra",
-  },
-  {
-    role: "Student",
-    email: "boris@example.com",
-    password: "student123",
-    note: "10A — Algebra",
-  },
-  {
-    role: "Student",
-    email: "kira@example.com",
-    password: "student123",
-    note: "11B — Calculus + Algebra",
-  },
+  { role: "Student", email: "anna@example.com", password: "student123" },
 ] as const;
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next");
-
   const [email, setEmail] = useState("anna@example.com");
   const [password, setPassword] = useState("student123");
   const [error, setError] = useState<string | null>(null);
@@ -53,10 +36,7 @@ function LoginForm() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Login failed");
-
-      const dest =
-        next || (data.user.role === "ADMIN" ? "/admin" : "/practice");
-      router.replace(dest);
+      router.replace(next || data.redirect || "/dashboard");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error");
@@ -75,15 +55,13 @@ function LoginForm() {
           Log in
         </h1>
         <p className="mt-3 text-[var(--muted)]">
-          Sign in to continue learning or to manage courses.
+          Sign in to continue. Multi-role accounts can switch role in the header.
         </p>
-
         <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4">
           <label className="flex flex-col gap-1.5 text-sm">
             <span className="font-medium text-[var(--muted)]">Email</span>
             <input
               type="email"
-              autoComplete="username"
               className="border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -94,7 +72,6 @@ function LoginForm() {
             <span className="font-medium text-[var(--muted)]">Password</span>
             <input
               type="password"
-              autoComplete="current-password"
               className="border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -115,7 +92,6 @@ function LoginForm() {
           </button>
         </form>
       </div>
-
       <aside className="border border-[var(--line)] bg-[var(--surface)] px-5 py-5">
         <h2
           className="text-lg"
@@ -123,9 +99,6 @@ function LoginForm() {
         >
           Demo accounts
         </h2>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          Click a row to fill in email and password.
-        </p>
         <ul className="mt-4 flex flex-col gap-2">
           {DEMOS.map((d) => (
             <li key={d.email}>
@@ -134,34 +107,22 @@ function LoginForm() {
                 onClick={() => {
                   setEmail(d.email);
                   setPassword(d.password);
-                  setError(null);
                 }}
-                className="w-full border border-[var(--line)] px-3 py-2.5 text-left transition hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+                className="w-full border border-[var(--line)] px-3 py-2.5 text-left hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
               >
                 <span className="block text-xs font-semibold uppercase tracking-wide text-[var(--accent)]">
                   {d.role}
                 </span>
-                <span className="mt-0.5 block font-mono text-sm text-[var(--ink)]">
-                  {d.email}
-                </span>
-                <span className="mt-0.5 block text-xs text-[var(--muted)]">
-                  {d.password} · {d.note}
-                </span>
+                <span className="mt-0.5 block font-mono text-sm">{d.email}</span>
+                <span className="text-xs text-[var(--muted)]">{d.password}</span>
               </button>
             </li>
           ))}
         </ul>
         <p className="mt-4 text-xs text-[var(--muted)]">
           No account?{" "}
-          <Link
-            href="/register"
-            className="font-medium text-[var(--accent)] underline-offset-2 hover:underline"
-          >
-            Sign up
-          </Link>
-          {" · "}
-          <Link href="/" className="underline-offset-2 hover:underline">
-            Home
+          <Link href="/register" className="text-[var(--accent)] hover:underline">
+            Sign up with invite
           </Link>
         </p>
       </aside>

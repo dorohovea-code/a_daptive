@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
-import { createSessionToken, setSessionCookie } from "@/lib/auth";
+import {
+  buildSessionForUser,
+  createSessionToken,
+  setSessionCookie,
+  homeForRole,
+} from "@/lib/auth";
 
 export async function POST(req: Request) {
   const body = await req.json();
@@ -10,6 +15,7 @@ export async function POST(req: Request) {
     .trim()
     .toLowerCase();
   const password = String(body.password ?? "");
+  const inviteToken = String(body.inviteToken ?? "").trim();
 
   if (!name || name.length < 2) {
     return NextResponse.json(
@@ -29,6 +35,27 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
+  if (!inviteToken) {
+    return NextResponse.json(
+      { error: "Group invite token is required" },
+      { status: 400 },
+    );
+  }
+
+  const invite = await prisma.groupInvite.findUnique({
+    where: { token: inviteToken },
+  });
+  if (
+    !invite ||
+    !invite.enabled ||
+    (invite.expiresAt && invite.expiresAt < new Date()) ||
+    invite.usedCount >= invite.maxUses
+  ) {
+    return NextResponse.json(
+      { error: "Invite link is invalid or exhausted" },
+      { status: 400 },
+    );
+  }
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
@@ -38,50 +65,36 @@ export async function POST(req: Request) {
     );
   }
 
-  const openGroup = await prisma.studentGroup.findFirst({
-    where: { name: "Open registration" },
-  });
-
   const passwordHash = await bcrypt.hash(password, 10);
 
   const user = await prisma.$transaction(async (tx) => {
     const student = await tx.student.create({
-      data: {
-        name,
-        email,
-        groupId: openGroup?.id,
-      },
+      data: { name, email, groupId: invite.groupId },
     });
-    return tx.user.create({
+    const u = await tx.user.create({
       data: {
         email,
         name,
         passwordHash,
-        role: "STUDENT",
         studentId: student.id,
+        roles: { create: [{ role: "STUDENT" }] },
       },
     });
+    await tx.groupInvite.update({
+      where: { id: invite.id },
+      data: { usedCount: { increment: 1 } },
+    });
+    return u;
   });
 
-  const token = await createSessionToken({
-    userId: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-    studentId: user.studentId,
-  });
-  await setSessionCookie(token);
+  const session = await buildSessionForUser(user.id, "STUDENT");
+  if (!session) {
+    return NextResponse.json({ error: "Session failed" }, { status: 500 });
+  }
+  await setSessionCookie(await createSessionToken(session));
 
   return NextResponse.json(
-    {
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        studentId: user.studentId,
-      },
-    },
+    { user: session, redirect: homeForRole("STUDENT") },
     { status: 201 },
   );
 }

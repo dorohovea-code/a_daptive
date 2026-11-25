@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import type { Role } from "@prisma/client";
+import { prisma } from "@/lib/db";
 
 export const SESSION_COOKIE = "a_daptive_session";
 
@@ -8,7 +9,8 @@ export type SessionUser = {
   userId: string;
   email: string;
   name: string;
-  role: Role;
+  roles: Role[];
+  activeRole: Role;
   studentId: string | null;
 };
 
@@ -22,7 +24,8 @@ export async function createSessionToken(user: SessionUser): Promise<string> {
   return new SignJWT({
     email: user.email,
     name: user.name,
-    role: user.role,
+    roles: user.roles,
+    activeRole: user.activeRole,
     studentId: user.studentId,
   })
     .setProtectedHeader({ alg: "HS256" })
@@ -38,11 +41,19 @@ export async function verifySessionToken(
   try {
     const { payload } = await jwtVerify(token, secretKey());
     if (!payload.sub || typeof payload.email !== "string") return null;
+    const roles = Array.isArray(payload.roles)
+      ? (payload.roles as Role[])
+      : payload.role
+        ? [payload.role as Role]
+        : [];
+    const activeRole = (payload.activeRole as Role) || roles[0];
+    if (!activeRole || !roles.includes(activeRole)) return null;
     return {
       userId: payload.sub,
       email: payload.email,
       name: String(payload.name ?? ""),
-      role: payload.role as Role,
+      roles,
+      activeRole,
       studentId:
         typeof payload.studentId === "string" ? payload.studentId : null,
     };
@@ -72,4 +83,46 @@ export async function setSessionCookie(token: string) {
 export async function clearSessionCookie() {
   const jar = await cookies();
   jar.delete(SESSION_COOKIE);
+}
+
+export async function buildSessionForUser(
+  userId: string,
+  preferredRole?: Role,
+): Promise<SessionUser | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { roles: true },
+  });
+  if (!user || user.roles.length === 0) return null;
+  const roles = user.roles.map((r) => r.role);
+  const activeRole =
+    preferredRole && roles.includes(preferredRole) ? preferredRole : roles[0];
+  return {
+    userId: user.id,
+    email: user.email,
+    name: user.name,
+    roles,
+    activeRole,
+    studentId: user.studentId,
+  };
+}
+
+export function homeForRole(role: Role): string {
+  switch (role) {
+    case "ADMIN":
+      return "/admin";
+    case "METHODIST":
+      return "/methodist";
+    case "TEACHER":
+      return "/teacher";
+    case "STUDENT":
+      return "/dashboard";
+  }
+}
+
+export function requireRole(session: SessionUser | null, allowed: Role[]) {
+  if (!session || !allowed.includes(session.activeRole)) {
+    return false;
+  }
+  return true;
 }
