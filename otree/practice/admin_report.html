@@ -1,0 +1,20 @@
+<h4>Lecturer overview</h4>
+<p>Students who answered at least one item: <b>{{ n_started }}</b>. Total answers: <b>{{ n_total }}</b>.</p>
+
+<h5>By topic</h5>
+<table class="table table-sm table-striped">
+  <tr><th>Topic</th><th>Items (active)</th><th>Students</th><th>Mean ability (logit)</th><th>Answers</th><th>% correct</th></tr>
+  {{ for r in sub_rows }}
+  <tr><td>{{ r.title }}</td><td>{{ r.n_items }} ({{ r.n_active }})</td><td>{{ r.n_students }}</td>
+      <td>{{ r.mean_theta }}</td><td>{{ r.n_responses }}</td><td>{{ r.pct_correct }}</td></tr>
+  {{ endfor }}
+</table>
+
+<h5>Items</h5>
+<table class="table table-sm table-striped">
+  <tr><th>Key</th><th>Title</th><th>Topic</th><th>Active</th><th>Difficulty: start</th><th>now</th><th>Answers</th><th>% correct</th></tr>
+  {{ for i in item_rows }}
+  <tr><td>{{ i.key }}</td><td>{{ i.title }}</td><td>{{ i.subdomain }}</td><td>{{ i.active }}</td>
+      <td>{{ i.b_start }}</td><td>{{ i.b_now }}</td><td>{{ i.n }}</td><td>{{ i.pct }}</td></tr>
+  {{ endfor }}
+</table>

@@ -1,0 +1,228 @@
+{{ block title }}Practice{{ endblock }}
+
+{{ block styles }}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+  .topic-row { display: flex; align-items: center; gap: .6rem; margin-bottom: .5rem; }
+  .topic-name { flex: 0 0 11rem; font-weight: 600; }
+  .bar { flex: 1; height: .7rem; background: #e9ecef; border-radius: .35rem; overflow: hidden; }
+  .bar > div { height: 100%; background: #1a3d8f; }
+  .topic-meta { flex: 0 0 9rem; font-size: .85rem; color: #555; }
+  #item-card { min-height: 8rem; }
+  .graph canvas { border: 1px solid #ddd; border-radius: .3rem; margin: .5rem 0; max-width: 100%; }
+  #feedback.ok { color: #1b6b2c; } #feedback.bad { color: #a02020; }
+</style>
+{{ endblock }}
+
+{{ block content }}
+<p class="text-muted">Your code: <b>{{ label }}</b>. Come back any time with the same link and code.</p>
+
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Your progress</h5>
+  <p class="small text-muted mb-2">The bar shows the estimated chance that you solve an item of average difficulty in this topic.</p>
+  <div id="topics">Loading…</div>
+</div></div>
+
+<div class="card mb-3"><div class="card-body" id="item-card">
+  <div id="item-header" class="text-muted small"></div>
+  <h5 id="item-title"></h5>
+  <div id="item-stem"></div>
+  <div id="answer-box" class="my-2"></div>
+  <button type="button" class="btn btn-primary" id="btn-submit" style="display:none">Check answer</button>
+  <div id="feedback" class="mt-2"></div>
+  <button type="button" class="btn btn-outline-primary mt-2" id="btn-next" style="display:none">Next item</button>
+  <div id="message" class="text-muted"></div>
+</div></div>
+
+<hr>
+<p class="small text-muted">When you have finished practising for the whole course, you can go to a short questionnaire.
+After that you cannot return to the practice.</p>
+<button class="btn btn-outline-secondary"
+        onclick="return confirm('Go to the final questionnaire? You will not be able to come back to the practice.');">
+  I have finished practising for this course
+</button>
+{{ endblock }}
+
+{{ block scripts }}
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script>
+let currentItem = null;
+let currentTopic = null;
+let pending = false;
+
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// markdown + KaTeX + :::graph blocks (same item format as a_daptive)
+function renderStem(el, stem) {
+  const graphs = [];
+  let s = stem.replace(/:::graph\s*([\s\S]*?):::/g, (m, json) => {
+    graphs.push(json.trim());
+    return `\n\n<div class="graph" data-g="${graphs.length - 1}"></div>\n\n`;
+  });
+  const maths = [];
+  s = s.replace(/\$\$([\s\S]+?)\$\$/g, (m) => { maths.push(m); return `@@MATH${maths.length - 1}@@`; });
+  s = s.replace(/\$([^$\n]+?)\$/g, (m) => { maths.push(m); return `@@MATH${maths.length - 1}@@`; });
+  let html = marked.parse(s);
+  html = html.replace(/@@MATH(\d+)@@/g, (m, i) => escapeHtml(maths[+i]));
+  el.innerHTML = html;
+  renderMathInElement(el, {
+    delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}],
+    throwOnError: false,
+  });
+  el.querySelectorAll('.graph').forEach((div) => {
+    try { drawGraph(div, JSON.parse(graphs[+div.dataset.g])); } catch (e) { div.textContent = '[graph could not be drawn]'; }
+  });
+}
+
+function drawGraph(div, g) {
+  const W = 360, H = 220;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; div.appendChild(c);
+  const ctx = c.getContext('2d');
+  const X = (x) => (x - g.xMin) / (g.xMax - g.xMin) * W;
+  const Y = (y) => H - (y - g.yMin) / (g.yMax - g.yMin) * H;
+  ctx.strokeStyle = '#eee'; ctx.lineWidth = 1;
+  for (let x = Math.ceil(g.xMin); x <= g.xMax; x++) { ctx.beginPath(); ctx.moveTo(X(x), 0); ctx.lineTo(X(x), H); ctx.stroke(); }
+  for (let y = Math.ceil(g.yMin); y <= g.yMax; y++) { ctx.beginPath(); ctx.moveTo(0, Y(y)); ctx.lineTo(W, Y(y)); ctx.stroke(); }
+  ctx.strokeStyle = '#888';
+  ctx.beginPath(); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(W, Y(0)); ctx.stroke();
+  const f = new Function('x', 'with (Math) { return (' + g.fn + '); }');
+  ctx.strokeStyle = '#1a3d8f'; ctx.lineWidth = 2; ctx.beginPath();
+  let started = false;
+  for (let i = 0; i <= 400; i++) {
+    const x = g.xMin + (g.xMax - g.xMin) * i / 400, y = f(x);
+    if (!isFinite(y)) { started = false; continue; }
+    if (!started) { ctx.moveTo(X(x), Y(y)); started = true; } else { ctx.lineTo(X(x), Y(y)); }
+  }
+  ctx.stroke();
+  if (g.label) { ctx.fillStyle = '#1a3d8f'; ctx.font = '13px sans-serif'; ctx.fillText(g.label, 8, 16); }
+}
+
+function renderProgress(progress) {
+  const box = document.getElementById('topics');
+  box.innerHTML = '';
+  progress.forEach((t) => {
+    const row = document.createElement('div'); row.className = 'topic-row';
+    const pct = t.level_pct === null ? 0 : t.level_pct;
+    const meta = t.n_answered ? `${t.n_correct}/${t.n_answered} correct` : 'not started';
+    row.innerHTML = `<div class="topic-name">${escapeHtml(t.title)}</div>
+      <div class="bar"><div style="width:${pct}%"></div></div>
+      <div class="topic-meta">${t.level_pct === null ? '' : pct + '% · '}${meta}</div>`;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn btn-sm btn-outline-primary'; btn.textContent = 'Practise';
+    btn.onclick = () => requestNext(t.slug);
+    row.appendChild(btn);
+    box.appendChild(row);
+  });
+}
+
+function requestNext(topic) {
+  if (pending) return;
+  currentTopic = topic || currentTopic;
+  pending = true;
+  liveSend({type: 'next', subdomain: currentTopic});
+}
+
+function renderAnswer(spec) {
+  const box = document.getElementById('answer-box');
+  box.innerHTML = '';
+  if (spec.type === 'mcq') {
+    spec.options.forEach((o, i) => {
+      const id = 'opt' + i;
+      const div = document.createElement('div'); div.className = 'form-check';
+      div.innerHTML = `<input class="form-check-input" type="radio" name="ans" id="${id}">
+                       <label class="form-check-label" for="${id}"></label>`;
+      div.querySelector('input').value = o;
+      div.querySelector('label').textContent = o;
+      box.appendChild(div);
+    });
+  } else {
+    const inp = document.createElement('input');
+    inp.id = 'ans-input'; inp.className = 'form-control'; inp.style.maxWidth = '16rem';
+    inp.setAttribute('inputmode', spec.type === 'numeric' ? 'decimal' : 'text');
+    inp.autocomplete = 'off';
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitAnswer(); } });
+    box.appendChild(inp);
+    setTimeout(() => inp.focus(), 50);
+  }
+}
+
+function getAnswer() {
+  if (currentItem.spec.type === 'mcq') {
+    const c = document.querySelector('input[name="ans"]:checked');
+    return c ? c.value : null;
+  }
+  const v = document.getElementById('ans-input').value.trim();
+  return v === '' ? null : v;
+}
+
+function showItem(item) {
+  currentItem = item;
+  currentTopic = item.subdomain;
+  document.getElementById('item-header').textContent = item.subdomain_title;
+  document.getElementById('item-title').textContent = item.title;
+  renderStem(document.getElementById('item-stem'), item.stem);
+  renderAnswer(item.spec);
+  document.getElementById('btn-submit').style.display = '';
+  document.getElementById('btn-next').style.display = 'none';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'mt-2';
+  document.getElementById('message').textContent = '';
+}
+
+function submitAnswer() {
+  if (pending || !currentItem) return;
+  const a = getAnswer();
+  if (a === null) { document.getElementById('message').textContent = 'Please give an answer first.'; return; }
+  pending = true;
+  liveSend({type: 'answer', item_key: currentItem.item_key, answer: a});
+}
+
+function showFeedback(d) {
+  const fb = document.getElementById('feedback');
+  fb.className = 'mt-2 ' + (d.correct ? 'ok' : 'bad');
+  fb.textContent = d.correct ? 'Correct!' : 'Not correct.' + (d.correct_answer !== undefined ? ' The correct answer is: ' + d.correct_answer : '');
+  document.getElementById('btn-submit').style.display = 'none';
+  document.getElementById('btn-next').style.display = '';
+  document.querySelectorAll('#answer-box input').forEach((i) => i.disabled = true);
+}
+
+function showMessage(text) {
+  currentItem = null;
+  document.getElementById('item-header').textContent = '';
+  document.getElementById('item-title').textContent = '';
+  document.getElementById('item-stem').innerHTML = '';
+  document.getElementById('answer-box').innerHTML = '';
+  document.getElementById('btn-submit').style.display = 'none';
+  document.getElementById('btn-next').style.display = 'none';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('message').textContent = text;
+}
+
+function liveRecv(d) {
+  pending = false;
+  if (d.type === 'state') {
+    renderProgress(d.progress);
+    if (d.item) showItem(d.item); else showMessage('Choose a topic above to start practising.');
+  } else if (d.type === 'item') {
+    showItem(d.item);
+  } else if (d.type === 'feedback') {
+    renderProgress(d.progress);
+    showFeedback(d);
+  } else if (d.type === 'no_items') {
+    renderProgress(d.progress);
+    showMessage('You have answered all available items in this topic. Choose another topic.');
+  } else if (d.type === 'error') {
+    showMessage(d.message);
+  }
+}
+
+document.getElementById('btn-submit').onclick = submitAnswer;
+document.getElementById('btn-next').onclick = () => requestNext();
+window.addEventListener('DOMContentLoaded', () => liveSend({type: 'load'}));
+</script>
+{{ endblock }}
