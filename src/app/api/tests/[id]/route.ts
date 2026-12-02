@@ -43,6 +43,15 @@ export async function PATCH(req: Request, { params }: Params) {
   ]) {
     if (body[key] !== undefined) data[key] = body[key];
   }
+  if (body.timeLimitSec !== undefined) {
+    if (body.timeLimitSec === "" || body.timeLimitSec == null) {
+      data.timeLimitSec = null;
+    } else {
+      const n = Number(body.timeLimitSec);
+      data.timeLimitSec =
+        Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
+    }
+  }
   if (body.algorithmConfig !== undefined) {
     data.algorithmConfig = JSON.stringify(body.algorithmConfig);
   }

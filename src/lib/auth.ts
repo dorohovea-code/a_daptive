@@ -2,6 +2,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import type { Role } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { getAuthSecret } from "@/lib/env";
 
 export const SESSION_COOKIE = "a_daptive_session";
 
@@ -15,9 +16,7 @@ export type SessionUser = {
 };
 
 function secretKey() {
-  const secret =
-    process.env.AUTH_SECRET ?? "dev-a_daptive-secret-change-me-in-prod";
-  return new TextEncoder().encode(secret);
+  return new TextEncoder().encode(getAuthSecret());
 }
 
 export async function createSessionToken(user: SessionUser): Promise<string> {

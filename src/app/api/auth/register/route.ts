@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import {
   buildSessionForUser,
@@ -7,8 +8,27 @@ import {
   setSessionCookie,
   homeForRole,
 } from "@/lib/auth";
+import { isLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
+import { sendWelcomeEmail } from "@/lib/email";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { isValidEmail, passwordPolicyError } from "@/lib/security";
 
 export async function POST(req: Request) {
+  const limited = rateLimit({
+    key: `register:${clientIp(req)}`,
+    limit: 10,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!limited.ok) {
+    return NextResponse.json(
+      { error: "Too many registration attempts. Try again later." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limited.retryAfterSec) },
+      },
+    );
+  }
+
   const body = await req.json();
   const name = String(body.name ?? "").trim();
   const email = String(body.email ?? "")
@@ -16,6 +36,9 @@ export async function POST(req: Request) {
     .toLowerCase();
   const password = String(body.password ?? "");
   const inviteToken = String(body.inviteToken ?? "").trim();
+  const jar = await cookies();
+  const cookieLocale = jar.get(LOCALE_COOKIE)?.value;
+  const preferredLocale = isLocale(cookieLocale) ? cookieLocale : null;
 
   if (!name || name.length < 2) {
     return NextResponse.json(
@@ -23,17 +46,15 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
-  if (!email || !email.includes("@")) {
+  if (!isValidEmail(email)) {
     return NextResponse.json(
       { error: "Enter a valid email" },
       { status: 400 },
     );
   }
-  if (password.length < 6) {
-    return NextResponse.json(
-      { error: "Password must be at least 6 characters" },
-      { status: 400 },
-    );
+  const passwordError = passwordPolicyError(password);
+  if (passwordError) {
+    return NextResponse.json({ error: passwordError }, { status: 400 });
   }
   if (!inviteToken) {
     return NextResponse.json(
@@ -65,7 +86,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const passwordHash = await bcrypt.hash(password, 10);
+  const passwordHash = await bcrypt.hash(password, 12);
 
   const user = await prisma.$transaction(async (tx) => {
     const student = await tx.student.create({
@@ -76,6 +97,7 @@ export async function POST(req: Request) {
         email,
         name,
         passwordHash,
+        preferredLocale,
         studentId: student.id,
         roles: { create: [{ role: "STUDENT" }] },
       },
@@ -92,6 +114,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Session failed" }, { status: 500 });
   }
   await setSessionCookie(await createSessionToken(session));
+
+  // Best-effort system email — registration must not fail if mail is down
+  void sendWelcomeEmail({ to: email, name, userId: user.id }).catch((err) =>
+    console.error("[email] welcome failed", err),
+  );
 
   return NextResponse.json(
     { user: session, redirect: homeForRole("STUDENT") },

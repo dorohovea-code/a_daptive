@@ -43,6 +43,8 @@ export async function GET(_req: Request, { params }: Params) {
       instruction: attempt.test.instruction,
       showStudentMetrics: attempt.test.showStudentMetrics,
       algorithmId: attempt.test.algorithmId,
+      timeLimitSec: attempt.test.timeLimitSec,
+      startedAt: attempt.startedAt.toISOString(),
     },
     next,
   });

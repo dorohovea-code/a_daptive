@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Literata, Source_Sans_3, JetBrains_Mono } from "next/font/google";
-import { SiteHeader } from "@/components/SiteHeader";
+import { AppChrome } from "@/components/AppChrome";
+import { I18nProvider } from "@/components/I18nProvider";
+import { getRequestDictionary } from "@/lib/i18n";
 import "./globals.css";
 
 const display = Literata({
@@ -27,21 +29,26 @@ export const metadata: Metadata = {
     "Adaptive learning: courses, groups, and items matched to each student",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { locale, dictionary, defaultLocale } = await getRequestDictionary();
+
   return (
     <html
-      lang="en"
+      lang={locale}
       className={`${display.variable} ${body.variable} ${mono.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col antialiased">
-        <SiteHeader />
-        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-5 py-10">
-          {children}
-        </main>
+      <body className="min-h-full antialiased">
+        <I18nProvider
+          locale={locale}
+          defaultLocale={defaultLocale}
+          dictionary={dictionary}
+        >
+          <AppChrome>{children}</AppChrome>
+        </I18nProvider>
       </body>
     </html>
   );

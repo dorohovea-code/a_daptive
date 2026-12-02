@@ -1,0 +1,16 @@
+---
+description: UI shells — landing, cabinets, item player
+globs: src/app/**/*.tsx,src/components/**/*.tsx,src/app/globals.css
+alwaysApply: false
+---
+
+# UI conventions
+
+- **App shell** (`AppChrome`): marketing, auth, dashboards, cabinets.
+- **Player shell**: `/attempt`, `/demo` — compact menu, progress, item-first layout.
+- **Cabinets**: teacher / methodist / admin use `RoleCabinet` + section routes; group by function.
+- Prefer existing tokens/classes: `app-btn`, `app-panel`, `app-field`, `cabinet-*`, `landing-*`, `player-*`.
+- Landing: brand + short subtitle + Student/Teacher/Methodologist features (no Admin).
+- Keep teal Qualtrics-like system; avoid purple-gradient / cream-serif AI brochure looks.
+- Add i18n keys for new visible strings (en + ru).
+- User/author copy: say **LaTeX-like syntax** for math in stems (not “KaTeX”).

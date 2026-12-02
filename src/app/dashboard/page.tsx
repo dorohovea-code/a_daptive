@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useI18n } from "@/components/I18nProvider";
 
 type Row = {
   testId: string;
@@ -16,6 +17,7 @@ type Row = {
 
 export default function DashboardPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const [tests, setTests] = useState<Row[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -46,7 +48,7 @@ export default function DashboardPage() {
       if (!res.ok) throw new Error(data.error ?? "Could not start");
       router.push(`/attempt/${data.attemptId}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Error");
+      setError(e instanceof Error ? e.message : t.common.error);
       setBusy(null);
     }
   }
@@ -58,11 +60,9 @@ export default function DashboardPage() {
           className="text-3xl tracking-tight"
           style={{ fontFamily: "var(--font-display)" }}
         >
-          My tests
+          {t.dashboard.title}
         </h1>
-        <p className="mt-2 text-[var(--muted)]">
-          Assigned tests for your group. Start or continue an attempt.
-        </p>
+        <p className="mt-2 text-[var(--muted)]">{t.dashboard.lead}</p>
       </div>
 
       {error && (
@@ -72,13 +72,13 @@ export default function DashboardPage() {
       )}
 
       {tests.length === 0 && !error && (
-        <p className="text-[var(--muted)]">No tests assigned yet.</p>
+        <p className="text-[var(--muted)]">{t.dashboard.empty}</p>
       )}
 
       <ul className="flex flex-col gap-3">
-        {tests.map((t) => (
+        {tests.map((row) => (
           <li
-            key={t.testId}
+            key={row.testId}
             className="flex flex-wrap items-center justify-between gap-4 border border-[var(--line)] bg-[var(--surface)] px-5 py-4"
           >
             <div>
@@ -86,32 +86,40 @@ export default function DashboardPage() {
                 className="text-lg"
                 style={{ fontFamily: "var(--font-display)" }}
               >
-                {t.title}
+                {row.title}
               </h2>
               <p className="mt-1 text-xs text-[var(--muted)]">
-                Attempts {t.attemptsUsed}/{t.maxAttempts}
-                {t.sources.length > 0 && (
-                  <> · via {t.sources.join(", ")}</>
+                {t.dashboard.attempts} {row.attemptsUsed}/{row.maxAttempts}
+                {row.sources.length > 0 && (
+                  <>
+                    {" "}
+                    · {t.dashboard.via} {row.sources.join(", ")}
+                  </>
                 )}
-                {t.closesAt && (
-                  <> · closes {new Date(t.closesAt).toLocaleString()}</>
+                {row.closesAt && (
+                  <>
+                    {" "}
+                    · {t.dashboard.closes}{" "}
+                    {new Date(row.closesAt).toLocaleString()}
+                  </>
                 )}
               </p>
             </div>
             <button
               type="button"
               disabled={
-                busy === t.testId ||
-                (t.attemptsRemaining <= 0 && !t.inProgressAttemptId)
+                busy === row.testId ||
+                (row.attemptsRemaining <= 0 && !row.inProgressAttemptId)
               }
-              onClick={() => start(t.testId, t.inProgressAttemptId)}
-              className="bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              onClick={() => start(row.testId, row.inProgressAttemptId)}
+              className="app-btn app-btn--primary"
             >
-              {t.inProgressAttemptId
-                ? "Continue"
-                : t.attemptsRemaining > 0
-                  ? "Start"
-                  : "No attempts left"}
+
+              {row.inProgressAttemptId
+                ? t.dashboard.continue
+                : row.attemptsRemaining > 0
+                  ? t.dashboard.start
+                  : t.dashboard.noAttempts}
             </button>
           </li>
         ))}

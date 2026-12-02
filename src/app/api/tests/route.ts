@@ -36,6 +36,11 @@ export async function POST(req: Request) {
       algorithmConfig: JSON.stringify(body.algorithmConfig ?? {}),
       maxAttempts: Number(body.maxAttempts ?? 3),
       maxItemsPerAttempt: Number(body.maxItemsPerAttempt ?? 10),
+      timeLimitSec: (() => {
+        if (body.timeLimitSec === "" || body.timeLimitSec == null) return null;
+        const n = Number(body.timeLimitSec);
+        return Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
+      })(),
       showStudentMetrics: body.showStudentMetrics ?? "OFF",
       demoEnabled: Boolean(body.demoEnabled),
       demoToken: body.demoEnabled ? nanoid(12) : null,

@@ -29,6 +29,7 @@ export async function POST(req: Request, { params }: Params) {
       attemptId: id,
       itemId: String(body.itemId),
       answer: String(body.answer ?? ""),
+      timedOut: Boolean(body.timedOut),
     });
     return NextResponse.json(result);
   } catch (e) {

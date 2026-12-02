@@ -1,0 +1,50 @@
+{
+  "format": "a_daptive.items",
+  "version": 1,
+  "exportedAt": "2026-03-26T12:00:00.000Z",
+  "items": [
+    {
+      "key": "alg-linear-slope-1",
+      "title": "Slope of a line",
+      "stem": "The line $y = 2x + 1$. What is the **slope**?",
+      "answer": {
+        "type": "numeric",
+        "answer": 2,
+        "tolerance": 0
+      },
+      "explanation": "Coefficient of $x$ is the slope.",
+      "domainPath": "algebra/linear",
+      "difficulty": -0.5,
+      "timeLimitSec": 90,
+      "tags": ["algebra", "linear", "warmup"],
+      "active": true
+    },
+    {
+      "key": "alg-quad-disc-1",
+      "title": "Discriminant",
+      "stem": "For $x^2 - 5x + 6 = 0$, the discriminant is:",
+      "answer": {
+        "type": "mcq",
+        "options": ["1", "13", "25", "36"],
+        "answer": "1"
+      },
+      "domainSlug": "quadratic",
+      "difficulty": 0.7,
+      "tags": ["algebra", "quadratic"],
+      "active": true
+    },
+    {
+      "title": "Power rule (no key — always creates new)",
+      "stem": "Find $\\frac{d}{dx}(x^3)$. Enter e.g. `3x^2`.",
+      "answer": {
+        "type": "short",
+        "answer": "3x^2",
+        "ignoreCase": true
+      },
+      "domainPath": "calculus/derivatives",
+      "difficulty": -0.3,
+      "timeLimitSec": 120,
+      "tags": ["calculus"]
+    }
+  ]
+}

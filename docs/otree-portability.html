@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>oTree portability — a_daptive 0.1.0</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --paper: #fffcf7;
+      --ink: #1c1915;
+      --muted: #5c564c;
+      --line: #e4ddd2;
+      --accent: #1f4d3a;
+      --portable: #1f6b45;
+      --portable-bg: #e5f3eb;
+      --partial: #8a5a12;
+      --partial-bg: #f8edd6;
+      --unportable: #8d2f2f;
+      --unportable-bg: #f8e6e4;
+      --max: 1080px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+    }
+
+    a { color: var(--accent); }
+
+    .wrap {
+      width: min(var(--max), calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    header.top {
+      padding: 40px 0 28px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .kicker {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 32px;
+      line-height: 1.15;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .lead {
+      margin: 0;
+      max-width: 68ch;
+      font-size: 18px;
+    }
+
+    .meta {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    nav.jump {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding: 14px 0;
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+      z-index: 2;
+    }
+
+    nav.jump a {
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 8px 0 20px;
+    }
+
+    .filters span {
+      color: var(--muted);
+      font-size: 14px;
+      margin-right: 4px;
+    }
+
+    button.filter {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    button.filter[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 8px 0 28px;
+    }
+
+    .summary a {
+      text-decoration: none;
+      color: inherit;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .summary strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .summary p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    main { padding-bottom: 64px; }
+
+    section {
+      margin-top: 12px;
+      padding-top: 8px;
+      scroll-margin-top: 72px;
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .section-intro {
+      margin: 0 0 14px;
+      max-width: 78ch;
+      color: var(--muted);
+    }
+
+    .table-wrap {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    caption {
+      text-align: left;
+      padding: 12px 14px 0;
+      font-size: 13px;
+      color: var(--muted);
+      caption-side: top;
+    }
+
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 12px 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    th {
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 650;
+      background: var(--paper);
+    }
+
+    td:first-child { font-weight: 650; width: 18%; }
+    td:nth-child(2) { width: 12%; }
+    td:nth-child(3),
+    td:nth-child(4) { width: 35%; font-size: 15px; }
+
+    tr.hidden { display: none; }
+
+    .verdict {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .verdict-portable { color: var(--portable); background: var(--portable-bg); }
+    .verdict-partial { color: var(--partial); background: var(--partial-bg); }
+    .verdict-unportable { color: var(--unportable); background: var(--unportable-bg); }
+
+    .note {
+      margin-top: 28px;
+      padding: 16px 18px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      max-width: 78ch;
+    }
+
+    .note h2 { font-size: 18px; }
+
+    .note ul { margin: 8px 0 0; padding-left: 18px; }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 16px 0 28px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .empty {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .summary { grid-template-columns: 1fr; }
+      h1 { font-size: 26px; }
+    }
+
+    @media print {
+      body { background: white; }
+      nav.jump, .filters { display: none; }
+      .summary a, .table-wrap, .note { border-color: #ccc; }
+      .table-wrap { display: block !important; }
+      .empty { display: none !important; }
+      tr.hidden { display: table-row; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <p class="kicker">Portability report</p>
+      <h1>a_daptive 0.1.0 as an oTree sub-version</h1>
+      <p class="lead">
+        The adaptive test engine can run as one oTree sitting. Accounts, classes,
+        and the catalog cannot. Each built feature below sits in one of three
+        groups: the scoring loop, roles and user management, or the product around them.
+      </p>
+      <p class="meta">Source: Prisma models, the attempt loop, and the four role screens. 2 December 2026. Backlog items are listed at the end and are not counted.</p>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <nav class="jump" aria-label="Sections">
+      <a href="#core">Core adaptive algorithms</a>
+      <a href="#roles">Roles and user management</a>
+      <a href="#other">Other features</a>
+    </nav>
+
+    <div class="summary">
+      <a href="#core">
+        <strong>Core adaptive algorithms</strong>
+        <p>13 features. 10 portable, 3 partial.</p>
+      </a>
+      <a href="#roles">
+        <strong>Roles and user management</strong>
+        <p>7 features. 1 partial, 6 unportable.</p>
+      </a>
+      <a href="#other">
+        <strong>Other features</strong>
+        <p>11 features. 3 portable, 4 partial, 4 unportable.</p>
+      </a>
+    </div>
+
+    <div class="filters" role="group" aria-label="Filter by verdict">
+      <span>Show</span>
+      <button type="button" class="filter" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" class="filter" data-filter="portable" aria-pressed="false">Portable</button>
+      <button type="button" class="filter" data-filter="partial" aria-pressed="false">Partial</button>
+      <button type="button" class="filter" data-filter="unportable" aria-pressed="false">Unportable</button>
+    </div>
+
+    <main>
+      <section id="core">
+        <h2>Core adaptive algorithms</h2>
+        <p class="section-intro">
+          What happens inside one test: choose an item, grade it, update ability and
+          difficulty, decide whether to continue. In oTree this is one app. Ability
+          for the sitting lives on the player. Anything that must survive after the
+          session ends needs a side table.
+        </p>
+        <p class="empty" hidden>No features in this group match the filter.</p>
+        <div class="table-wrap">
+          <table>
+            <caption>Scoring loop and the data it reads and writes.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                <th scope="col">Verdict</th>
+                <th scope="col">In a_daptive now</th>
+                <th scope="col">In an oTree app</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-verdict="portable">
+                <td>Adaptive item loop</td>
+                <td><span class="verdict verdict-portable">Portable</span></td>
+                <td>One attempt serves the next unused active item until the cap or the bank is empty.</td>
+                <td>A page sequence, or one round per item. State for this sitting lives on the player.</td>
+              </tr>
+              <tr data-verdict="portable">
+                <td>Elo–Rasch 1PL</td>
+                <td><span class="verdict verdict-portable">Portable</span></td>
+                <td>P = logistic(θ − b). θ moves by Ks · (x − P), b by −Ki · (x − P). The next item minimizes |b − θ|.</td>
+                <td>The same three functions in Python. θ is a player field for this sitting.</td>
+              </tr>
+              <tr data-verdict="portable">
+                <td>Algorithm parameters</td>
+                <td><span class="verdict verdict-portable">Portable</span></td>
+                <td>Each test stores an algorithm id and a JSON config. Only Elo–Rasch is registered. Defaults are Ks = 0.4 and Ki = 0.1.</td>
+                <td>Session config fields. A Python dictionary selects the function. There is no settings screen.</td>
+              </tr>
+              <tr data-verdict="portable">
+                <td>MCQ, numeric, short text</td>
+                <td><span class="verdict verdict-portable">Portable</span></td>
+                <td>Multiple choice is an exact match. Numeric answers allow a tolerance and a comma decimal. Short text is trimmed and, by default, case-insensitive.</td>
+                <td>Radio, number, and text fields. Grading stays in Python.</td>
+              </tr>
+              <tr data-verdict="portable">
+                <td>Answer key on the server</td>
+                <td><span class="verdict verdict-portable">Portable</span></td>
+                <td>The attempt player receives the stem and the options. Grading uses the answer spec after submit. The items API still returns keys to any logged-in user; that leak is separate from the player.</td>
+                <td>Keep the key in constants or a model the template never renders.</td>
+              </tr>
+              <tr data-verdict="portable">
+                <td>Feedback depth</td>
+                <td><span class="verdict verdict-portable">Portable</span></td>
+                <td>Each test chooses OFF, BRIEF, or FULL. FULL shows θ and P after the answer.</td>
+                <td>A session-config switch and a conditional block in the template.</td>
+              </tr>
+              <tr data-verdict="portable">
+                <td>Length cap</td>
+                <td><span class="verdict verdict-portable">Portable</span></td>
+                <td>maxItemsPerAttempt, default 10. The attempt also ends when every active item has been used.</td>
+                <td>A stop condition on the round loop.</td>
+              </tr>
+              <tr data-verdict="portable">
+                <td>One sitting at a time</td>
+                <td><span class="verdict verdict-portable">Portable</span></td>
+                <td>A student cannot hold two in-progress attempts of the same test.</td>
+                <td>One participant follows one page path.</td>
+              </tr>
+              <tr data-verdict="portable">
+                <td>Sandbox that stores nothing</td>
+                <td><span class="verdict verdict-portable">Portable</span></td>
+                <td>Demo attempts set isDemo. θ and b are computed for the screen and then discarded.</td>
+                <td>A session flag such as persist = false. oTree’s built-in demo preview is a different tool: it previews the app without this product’s sandbox rule.</td>
+              </tr>
+              <tr data-verdict="portable">
+                <td>Response record</td>
+                <td><span class="verdict verdict-portable">Portable</span></td>
+                <td>Each answer stores the raw response, correct or incorrect, θ before and after, b before and after, and P.</td>
+                <td>Player fields, one round per item. The admin CSV export is native.</td>
+              </tr>
+              <tr data-verdict="partial">
+                <td>Ability kept across sittings</td>
+                <td><span class="verdict verdict-partial">Partial</span></td>
+                <td>StudentAbility stores θ per student per leaf domain. A later test reads it.</td>
+                <td>Player fields end with the session. A side table keyed by participant label can reload θ. That table has to stay out of session reset.</td>
+              </tr>
+              <tr data-verdict="partial">
+                <td>Shared live item difficulty</td>
+                <td><span class="verdict verdict-partial">Partial</span></td>
+                <td>Every real answer updates the item’s difficulty for every later student.</td>
+                <td>Possible in the same side table. It conflicts with treating the session as the unit you wipe.</td>
+              </tr>
+              <tr data-verdict="partial">
+                <td>Domain id on the item</td>
+                <td><span class="verdict verdict-partial">Partial</span></td>
+                <td>θ is stored per leaf domain. While choosing the next item, the current code averages θ across the domains still in the bank.</td>
+                <td>A string on the item is enough for the math. The parent and child domain editor is a content tool, listed under other features.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="roles">
+        <h2>Roles and user management</h2>
+        <p class="section-intro">
+          Who may sign in, which hat they are wearing, and which class they belong to.
+          oTree has two parties: one experimenter, identified by the admin password,
+          and participants in a session. It has no user directory. oTree’s “group”
+          is a set of players matched for one round of a multiplayer game, which is
+          a different object from a class.
+        </p>
+        <p class="empty" hidden>No features in this group match the filter.</p>
+        <div class="table-wrap">
+          <table>
+            <caption>Identity, roles, invites, and class membership.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                <th scope="col">Verdict</th>
+                <th scope="col">In a_daptive now</th>
+                <th scope="col">In an oTree app</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-verdict="unportable">
+                <td>Roles and the header switcher</td>
+                <td><span class="verdict verdict-unportable">Unportable</span></td>
+                <td>One person can hold Admin, Methodologist, Teacher, and Student. The active role chooses the home page. Middleware enforces it.</td>
+                <td>Experimenter versus participant. No role switcher.</td>
+              </tr>
+              <tr data-verdict="unportable">
+                <td>Password accounts</td>
+                <td><span class="verdict verdict-unportable">Unportable</span></td>
+                <td>Email, a bcrypt hash, a JWT in an httpOnly cookie, a 7-day session, and logout.</td>
+                <td>Participants are session members. An optional label can name them. There is no account.</td>
+              </tr>
+              <tr data-verdict="unportable">
+                <td>Invite-gated registration</td>
+                <td><span class="verdict verdict-unportable">Unportable</span></td>
+                <td>A group invite has a token, a max uses, a used count, an enabled flag, and an optional expiry. Registering with it creates the student in that group.</td>
+                <td>No registration flow and no quota-limited invite.</td>
+              </tr>
+              <tr data-verdict="unportable">
+                <td>Group tree and inherited access</td>
+                <td><span class="verdict verdict-unportable">Unportable</span></td>
+                <td>Groups nest. Teachers own groups and can add subgroups. An assignment on an ancestor is visible to students below it.</td>
+                <td>No class tree, no ownership, and no inheritance. Round-matching groups cannot stand in for classes.</td>
+              </tr>
+              <tr data-verdict="partial">
+                <td>Class name as a label</td>
+                <td><span class="verdict verdict-partial">Partial</span></td>
+                <td>Every student has a group name. Access control uses the tree; the name itself is also just a label on the person.</td>
+                <td>A participant label, or a string in the session config, can stamp the class onto the export. It does not grant or deny access.</td>
+              </tr>
+              <tr data-verdict="unportable">
+                <td>Teacher people tools</td>
+                <td><span class="verdict verdict-unportable">Unportable</span></td>
+                <td>A teacher manages their own groups, subgroups, and invites.</td>
+                <td>The experimenter creates the session. There is no second staff role.</td>
+              </tr>
+              <tr data-verdict="unportable">
+                <td>Admin console</td>
+                <td><span class="verdict verdict-unportable">Unportable</span></td>
+                <td>An admin manages users and any group.</td>
+                <td>Admin means the session monitor, payments, and data export.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="other">
+        <h2>Other features</h2>
+        <p class="section-intro">
+          Pages, scheduling, the catalog, and the authoring screens around the
+          test. A few of these are ordinary oTree pages. The catalog and the
+          studios are the product shell and stay in this app.
+        </p>
+        <p class="empty" hidden>No features in this group match the filter.</p>
+        <div class="table-wrap">
+          <table>
+            <caption>Content, scheduling, catalog, and staff screens that are not the scoring loop or the user directory.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                <th scope="col">Verdict</th>
+                <th scope="col">In a_daptive now</th>
+                <th scope="col">In an oTree app</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-verdict="portable">
+                <td>Instruction page</td>
+                <td><span class="verdict verdict-portable">Portable</span></td>
+                <td>Test.instruction is shown before the first item.</td>
+                <td>The first page of the app.</td>
+              </tr>
+              <tr data-verdict="portable">
+                <td>Method notes</td>
+                <td><span class="verdict verdict-portable">Portable</span></td>
+                <td>/science explains the measurement model. It is public.</td>
+                <td>A static intro page.</td>
+              </tr>
+              <tr data-verdict="portable">
+                <td>Formula stems</td>
+                <td><span class="verdict verdict-portable">Portable</span></td>
+                <td>Item text is Markdown plus LaTeX-like math syntax, using $ and $$.</td>
+                <td>The same source text, rendered with MathJax. The React component does not move.</td>
+              </tr>
+              <tr data-verdict="partial">
+                <td>Public demo entry</td>
+                <td><span class="verdict verdict-partial">Partial</span></td>
+                <td>A test can store a unique demo token. /demo/{token} starts a sandbox with no account.</td>
+                <td>A session-wide link or a room link covers one sitting. A token saved on a test and toggled in a studio has no counterpart.</td>
+              </tr>
+              <tr data-verdict="partial">
+                <td>Attempt budget and abandon</td>
+                <td><span class="verdict verdict-partial">Partial</span></td>
+                <td>maxAttempts defaults to 3, with an optional per-assignment override. Abandon marks the attempt abandoned and consumes a try.</td>
+                <td>Rounds repeat inside one sitting. They are not separate tries across a term. Counting by participant label is custom work. A page timeout is not the same as leaving the tab.</td>
+              </tr>
+              <tr data-verdict="partial">
+                <td>Open and close window</td>
+                <td><span class="verdict verdict-partial">Partial</span></td>
+                <td>An assignment can set opensAt and closesAt. Outside that window the test is hidden.</td>
+                <td>The experimenter opens or closes the room. There is no per-assignment schedule.</td>
+              </tr>
+              <tr data-verdict="partial">
+                <td>Watch a sitting live</td>
+                <td><span class="verdict verdict-partial">Partial</span></td>
+                <td>Teachers are expected to see results for their own groups. A learning-curve screen is not built yet; the response log is the data.</td>
+                <td>The admin monitor shows every participant to the single experimenter. It does not limit the view to one teacher’s class.</td>
+              </tr>
+              <tr data-verdict="unportable">
+                <td>Courses</td>
+                <td><span class="verdict verdict-unportable">Unportable</span></td>
+                <td>A course is a catalog wrapper. Tests belong to many courses. Assigning a course grants every test currently linked to it.</td>
+                <td>No catalog. The sequence of apps is fixed when the session is created.</td>
+              </tr>
+              <tr data-verdict="unportable">
+                <td>Assignments</td>
+                <td><span class="verdict verdict-unportable">Unportable</span></td>
+                <td>A teacher assigns a test or a course to a group, with an attempt override. Students see the union of what their group and its ancestors received.</td>
+                <td>The experimenter decides who receives the session link. There is no assignment object.</td>
+              </tr>
+              <tr data-verdict="unportable">
+                <td>Methodologist studio</td>
+                <td><span class="verdict verdict-unportable">Unportable</span></td>
+                <td>A browser UI for the domain tree, items, tests, attaching items, the algorithm id, the demo toggle, and copying a test.</td>
+                <td>Content is code, constants, or a CSV loaded when the session starts. Copying a test means copying a session config by hand.</td>
+              </tr>
+              <tr data-verdict="unportable">
+                <td>Student home of many tests</td>
+                <td><span class="verdict verdict-unportable">Unportable</span></td>
+                <td>The dashboard lists every test reached through the student’s assignments, with the remaining attempt budget.</td>
+                <td>A participant joins one session. A menu of tests over a term sits outside oTree.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note">
+          <h2>Not built here, natural in oTree</h2>
+          <ul>
+            <li>Wide CSV export for R. The response fields already exist; the download screen is still backlog. oTree’s admin export covers it.</li>
+            <li>A consent page before the first item. Listed in the backlog for research use. In oTree it is an ordinary first page.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <div class="wrap">
+      a_daptive 0.1.0 · Next.js, Prisma, SQLite · compared with oTree’s session, participant, and player model.
+    </div>
+  </footer>
+
+  <script>
+    const buttons = document.querySelectorAll(".filter");
+    const rows = document.querySelectorAll("tbody tr");
+
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const filter = button.dataset.filter;
+        buttons.forEach((other) => {
+          other.setAttribute("aria-pressed", other === button ? "true" : "false");
+        });
+        rows.forEach((row) => {
+          const show = filter === "all" || row.dataset.verdict === filter;
+          row.classList.toggle("hidden", !show);
+        });
+        document.querySelectorAll("main section").forEach((section) => {
+          const any = [...section.querySelectorAll("tbody tr")].some(
+            (row) => !row.classList.contains("hidden"),
+          );
+          const table = section.querySelector(".table-wrap");
+          const empty = section.querySelector(".empty");
+          if (table) table.hidden = !any;
+          if (empty) empty.hidden = any;
+        });
+      });
+    });
+  </script>
+</body>
+</html>

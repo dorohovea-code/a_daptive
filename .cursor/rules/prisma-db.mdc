@@ -1,0 +1,15 @@
+---
+description: Prisma and PostgreSQL conventions
+globs: prisma/**/*.{prisma,ts,sql}
+alwaysApply: false
+---
+
+# Prisma / DB
+
+- Default provider is `postgresql` (`prisma/schema.prisma`) via `DATABASE_URL`.
+- Local SQLite: `npm run db:use-sqlite` uses `prisma/schema.sqlite.prisma` + `db push`.
+- After Postgres schema edits: `npx prisma migrate dev --name short_snake_case`,
+  then mirror the model change into `schema.sqlite.prisma`.
+- Commit generated SQL under `prisma/migrations/`.
+- Production/operators use `npm run db:deploy` (never `migrate dev` on prod).
+- Seed is local/staging only — warn if documenting prod use.

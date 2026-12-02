@@ -32,6 +32,7 @@ export async function middleware(request: NextRequest) {
     "/api/groups",
     "/api/invites",
     "/api/students",
+    "/api/export",
     "/api/auth/switch-role",
   ];
 
@@ -110,6 +111,7 @@ export const config = {
     "/api/groups/:path*",
     "/api/invites/:path*",
     "/api/students/:path*",
+    "/api/export/:path*",
     "/api/auth/switch-role",
   ],
 };

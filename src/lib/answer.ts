@@ -45,3 +45,24 @@ export function gradeAnswer(spec: AnswerSpec, submission: string): boolean {
     }
   }
 }
+
+/** UI-only prompt shape — never includes the correct answer or tolerances. */
+export type PublicPromptSpec =
+  | { type: "mcq"; options: string[] }
+  | { type: "numeric" }
+  | { type: "short" };
+
+function shuffleInPlace<T>(arr: T[]): T[] {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+export function toPublicPromptSpec(spec: AnswerSpec): PublicPromptSpec {
+  if (spec.type === "mcq") {
+    return { type: "mcq", options: shuffleInPlace([...spec.options]) };
+  }
+  return { type: spec.type };
+}

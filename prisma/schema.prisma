@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -27,18 +27,20 @@ enum AttemptStatus {
 }
 
 model User {
-  id           String       @id @default(cuid())
-  email        String       @unique
-  name         String
-  passwordHash String
-  studentId    String?      @unique
-  createdAt    DateTime     @default(now())
-  student      Student?     @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  roles        UserRole[]
-  teacherGroups TeacherGroup[]
-  createdTests Test[]       @relation("TestCreator")
-  assignments  Assignment[] @relation("AssignmentCreator")
-  itemsCreated Item[]       @relation("ItemCreator")
+  id              String       @id @default(cuid())
+  email           String       @unique
+  name            String
+  passwordHash    String
+  /// User-selected UI locale (e.g. "en" | "ru"); null → fall back to container default
+  preferredLocale String?
+  studentId       String?      @unique
+  createdAt       DateTime     @default(now())
+  student         Student?     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  roles           UserRole[]
+  teacherGroups   TeacherGroup[]
+  createdTests    Test[]       @relation("TestCreator")
+  assignments     Assignment[] @relation("AssignmentCreator")
+  itemsCreated    Item[]       @relation("ItemCreator")
 }
 
 model UserRole {
@@ -86,20 +88,28 @@ model CourseTest {
 }
 
 model Item {
-  id           String   @id @default(cuid())
-  domainId     String
-  title        String
-  stem         String
-  answerSpec   String
-  difficulty   Float    @default(0)
-  active       Boolean  @default(true)
-  createdById  String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  domain       Domain   @relation(fields: [domainId], references: [id], onDelete: Restrict)
-  createdBy    User?    @relation("ItemCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  tests        TestItem[]
-  responses    AttemptResponse[]
+  id            String   @id @default(cuid())
+  /// Stable key for import/export upserts (optional, unique when set)
+  key           String?  @unique
+  domainId      String
+  title         String
+  stem          String
+  answerSpec    String
+  /// Optional explanation / solution notes (not shown as the stem)
+  explanation   String   @default("")
+  difficulty    Float    @default(0)
+  /// Optional per-item time limit in seconds
+  timeLimitSec  Int?
+  /// JSON string array, e.g. ["warmup","exam"] — portable across Postgres and SQLite
+  tags          Json     @default("[]")
+  active        Boolean  @default(true)
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  domain        Domain   @relation(fields: [domainId], references: [id], onDelete: Restrict)
+  createdBy     User?    @relation("ItemCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  tests         TestItem[]
+  responses     AttemptResponse[]
 }
 
 model Test {
@@ -111,6 +121,8 @@ model Test {
   algorithmConfig     String             @default("{}")
   maxAttempts         Int                @default(3)
   maxItemsPerAttempt  Int                @default(10)
+  /// Optional overall attempt time limit in seconds
+  timeLimitSec        Int?
   showStudentMetrics  StudentMetricsMode @default(OFF)
   demoEnabled         Boolean            @default(false)
   demoToken           String?            @unique
@@ -223,18 +235,21 @@ model Assignment {
 }
 
 model Attempt {
-  id           String        @id @default(cuid())
-  testId       String
-  assignmentId String?
-  studentId    String?
-  isDemo       Boolean       @default(false)
-  status       AttemptStatus @default(IN_PROGRESS)
-  startedAt    DateTime      @default(now())
-  completedAt  DateTime?
-  test         Test          @relation(fields: [testId], references: [id], onDelete: Cascade)
-  assignment   Assignment?   @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
-  student      Student?      @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  responses    AttemptResponse[]
+  id                  String        @id @default(cuid())
+  testId              String
+  assignmentId        String?
+  studentId           String?
+  isDemo              Boolean       @default(false)
+  status              AttemptStatus @default(IN_PROGRESS)
+  startedAt           DateTime      @default(now())
+  completedAt         DateTime?
+  /// Item currently shown in the player (for server-side item timers)
+  activeItemId        String?
+  activeItemStartedAt DateTime?
+  test                Test          @relation(fields: [testId], references: [id], onDelete: Cascade)
+  assignment          Assignment?   @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  student             Student?      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  responses           AttemptResponse[]
 }
 
 model AttemptResponse {

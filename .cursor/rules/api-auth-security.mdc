@@ -1,0 +1,17 @@
+---
+description: API, auth, and security conventions
+globs: src/app/api/**/*.ts,src/lib/auth.ts,src/lib/security.ts,src/lib/email/**/*.ts,src/middleware.ts
+alwaysApply: false
+---
+
+# API / auth / security
+
+- Sessions: `src/lib/auth.ts` — JWT in httpOnly cookie; `Secure` in production.
+- `AUTH_SECRET` / `APP_URL` enforced in production via `src/lib/env.ts`.
+- Role checks: `requireRole` + middleware prefixes (`/teacher`, `/methodist`, `/admin`, `/dashboard`).
+- Student registration requires a valid group invite token.
+- Auth routes: use `rateLimit` + `clientIp`; validate email/password via `src/lib/security.ts`.
+- Emails: only through `src/lib/email` (Resend); never hardcode API keys.
+- Do not weaken CSRF/cookie flags, remove invite gates, or log secrets/tokens.
+- Attempt player APIs must not send `answerSpec` / keyed answers / explanations;
+  grade on the server via `submitAttemptAnswer` and expose only `toPublicPromptSpec`.

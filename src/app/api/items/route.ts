@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSession, requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { answerSpecSchema } from "@/lib/answer";
+import { tagsToJson } from "@/lib/items/tags";
 
 export async function GET() {
   const session = await getSession();
@@ -21,7 +23,6 @@ export async function POST(req: Request) {
   }
   const body = await req.json();
 
-  // Ensure domain is a leaf
   const children = await prisma.domain.count({
     where: { parentId: body.domainId },
   });
@@ -32,16 +33,44 @@ export async function POST(req: Request) {
     );
   }
 
+  let answerSpec: unknown = body.answerSpec;
+  if (typeof answerSpec === "string") {
+    try {
+      answerSpec = JSON.parse(answerSpec);
+    } catch {
+      return NextResponse.json({ error: "Invalid answerSpec JSON" }, { status: 400 });
+    }
+  }
+  const parsedAnswer = answerSpecSchema.safeParse(answerSpec);
+  if (!parsedAnswer.success) {
+    return NextResponse.json(
+      { error: "Invalid answerSpec", details: parsedAnswer.error.flatten() },
+      { status: 400 },
+    );
+  }
+
+  const tags = tagsToJson(body.tags);
+
+  const keyRaw = body.key != null ? String(body.key).trim() : "";
+  const timeLimit =
+    body.timeLimitSec === "" || body.timeLimitSec == null
+      ? null
+      : Number(body.timeLimitSec);
+
   const item = await prisma.item.create({
     data: {
       domainId: body.domainId,
+      key: keyRaw || null,
       title: String(body.title),
       stem: String(body.stem),
-      answerSpec:
-        typeof body.answerSpec === "string"
-          ? body.answerSpec
-          : JSON.stringify(body.answerSpec),
+      answerSpec: JSON.stringify(parsedAnswer.data),
+      explanation: String(body.explanation ?? ""),
       difficulty: Number(body.difficulty ?? 0),
+      timeLimitSec:
+        timeLimit != null && Number.isFinite(timeLimit) && timeLimit > 0
+          ? Math.floor(timeLimit)
+          : null,
+      tags,
       createdById: session!.userId,
     },
   });

@@ -23,6 +23,7 @@ export async function POST(_req: Request, { params }: Params) {
       algorithmConfig: src.algorithmConfig,
       maxAttempts: src.maxAttempts,
       maxItemsPerAttempt: src.maxItemsPerAttempt,
+      timeLimitSec: src.timeLimitSec,
       showStudentMetrics: src.showStudentMetrics,
       demoEnabled: false,
       demoToken: null,

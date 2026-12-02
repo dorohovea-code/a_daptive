@@ -1,0 +1,17 @@
+---
+description: Core a_daptive project context for every agent session
+alwaysApply: true
+---
+
+# a_daptive core
+
+Adaptive learning app (Next.js App Router, Prisma/PostgreSQL, JWT session, Resend optional, en/ru).
+
+- Read `AGENTS.md` and Next docs under `node_modules/next/dist/docs/` before Next API usage.
+- Production DB is PostgreSQL. Local SQLite is optional (`db:use-sqlite`); keep
+  `schema.prisma` and `schema.sqlite.prisma` aligned; never ship SQLite to prod.
+- No secrets in git; extend `.env.example` when adding env vars.
+- User-facing copy: both `en` and `ru` in `src/lib/i18n/dictionaries.ts`.
+- Preserve auth/invite/middleware/email security (httpOnly cookie, role gates, rate limits).
+- Small diffs; match shell / player / `RoleCabinet` patterns; skip unsolicited docs.
+- Deploy operators → `docs/DEPLOYMENT.md`. Architecture → `docs/ARCHITECTURE.md`.

@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
+import { useI18n } from "@/components/I18nProvider";
 
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,7 +33,7 @@ function RegisterForm() {
       router.replace(data.redirect ?? "/dashboard");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error");
+      setError(err instanceof Error ? err.message : t.common.error);
     } finally {
       setBusy(false);
     }
@@ -43,15 +45,15 @@ function RegisterForm() {
         className="text-3xl tracking-tight sm:text-4xl"
         style={{ fontFamily: "var(--font-display)" }}
       >
-        Sign up
+        {t.auth.signUpTitle}
       </h1>
       <p className="mt-3 text-[var(--muted)]">
-        Students join via a group invite token (required). Seed demo token:{" "}
+        {t.auth.signUpLead}{" "}
         <code className="font-mono text-[var(--ink)]">invite-10a</code>
       </p>
       <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4">
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-[var(--muted)]">Name</span>
+          <span className="font-medium text-[var(--muted)]">{t.auth.name}</span>
           <input
             className="border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5"
             value={name}
@@ -61,7 +63,7 @@ function RegisterForm() {
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-[var(--muted)]">Email</span>
+          <span className="font-medium text-[var(--muted)]">{t.auth.email}</span>
           <input
             type="email"
             className="border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5"
@@ -71,18 +73,20 @@ function RegisterForm() {
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-[var(--muted)]">Password</span>
+          <span className="font-medium text-[var(--muted)]">{t.auth.password}</span>
           <input
             type="password"
             className="border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            minLength={6}
+            minLength={8}
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-[var(--muted)]">Invite token</span>
+          <span className="font-medium text-[var(--muted)]">
+            {t.auth.inviteToken}
+          </span>
           <input
             className="border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 font-mono"
             value={inviteToken}
@@ -100,13 +104,13 @@ function RegisterForm() {
           disabled={busy}
           className="bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
         >
-          {busy ? "Creating…" : "Create account"}
+          {busy ? t.auth.creating : t.auth.createAccount}
         </button>
       </form>
       <p className="mt-6 text-sm text-[var(--muted)]">
-        Already have an account?{" "}
+        {t.auth.haveAccount}{" "}
         <Link href="/login" className="text-[var(--accent)] hover:underline">
-          Log in
+          {t.auth.logIn}
         </Link>
       </p>
     </div>
@@ -114,8 +118,9 @@ function RegisterForm() {
 }
 
 export default function RegisterPage() {
+  const { t } = useI18n();
   return (
-    <Suspense fallback={<p className="text-[var(--muted)]">Loading…</p>}>
+    <Suspense fallback={<p className="text-[var(--muted)]">{t.auth.loading}</p>}>
       <RegisterForm />
     </Suspense>
   );
